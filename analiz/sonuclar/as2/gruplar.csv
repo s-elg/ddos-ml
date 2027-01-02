@@ -1,0 +1,15 @@
+﻿senaryo,mudahale,yontem,deney,tespit_edilen_deney,TP,FN,FP,TN,accuracy,precision,recall,FPR,F1
+ani_yogunluk,model,LightGBM,10,,0,0,0,230,1.0,,,0.0,
+ani_yogunluk,model,Suricata_SYN,10,,0,0,0,230,1.0,,,0.0,
+ani_yogunluk,yok,LightGBM,10,,0,0,0,230,1.0,,,0.0,
+ani_yogunluk,yok,Suricata_SYN,10,,0,0,0,230,1.0,,,0.0,
+http,model,LightGBM,10,9,99,15,0,96,0.928571,1.0,0.868421,0.0,0.929577
+http,model,Suricata_SYN,10,9,99,15,0,96,0.928571,1.0,0.868421,0.0,0.929577
+http,yok,LightGBM,10,0,0,111,0,99,0.471429,,0.0,0.0,0.0
+http,yok,Suricata_SYN,10,0,0,111,0,99,0.471429,,0.0,0.0,0.0
+normal,yok,LightGBM,10,,0,0,0,230,1.0,,,0.0,
+normal,yok,Suricata_SYN,10,,0,0,0,230,1.0,,,0.0,
+syn,cookies,LightGBM,10,10,110,0,12,88,0.942857,0.901639,1.0,0.12,0.948276
+syn,cookies,Suricata_SYN,10,10,110,0,0,100,1.0,1.0,1.0,0.0,1.0
+syn,yok,LightGBM,10,10,110,0,0,100,1.0,1.0,1.0,0.0,1.0
+syn,yok,Suricata_SYN,10,10,110,0,0,100,1.0,1.0,1.0,0.0,1.0
