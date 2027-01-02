@@ -51,12 +51,55 @@ Deney komutları ve çıktı dosyaları: [mininet/README.md](mininet/README.md)
 | Mininet test ağı, normal trafik, ani yoğunluk | ✅ Hazır |
 | Tespit modeli (LightGBM, 5 sn'lik pencere) ve r4'te canlı karar | ✅ Hazır |
 | HTTP flood ve model kararıyla IP engelleme | ✅ Hazır |
-| SYN flood ve SYN cookies | ✅ Çalışıyor; model kararına bağlanması 🔄 |
-| Gecikme, kayıp, kuyruk ve işlemci ölçümü | ✅ HTTP ve saldırısız deneylerde |
+| SYN flood ve SYN cookies | ✅ Hazır. SYN cookies deneyin başından açıktır, model kararına bağlı değildir |
+| Gecikme, kayıp, kuyruk ve işlemci ölçümü | ✅ 70 deneyin hepsinde |
 | Canlı izleme ekranı | ✅ Hazır |
-| Suricata ile karşılaştırma | Çevrimdışı AS2 kodu hazır. Ortak PCAP sonuçları bekleniyor. |
-| UDP doğrulaması ve hız sınırı | Hazır veride analiz tamamlandı. Canlı müdahale etkisi doğrulanmadı. |
-| Ortak deneyler ve istatistiksel analiz | Pilot kayıtları incelendi. Nihai sayı deney çizelgesiyle doğrulanacak. |
+| Suricata ile karşılaştırma | ✅ 70 kayıtta çevrimdışı yapıldı (yalnızca SYN kuralı). Canlı müdahaleye bağlanmadı |
+| UDP doğrulaması ve hız sınırı | Hazır veride analiz tamamlandı. Canlı müdahale etkisi doğrulanmadı |
+| Ortak deneyler ve istatistiksel analiz | ✅ 70 deney tamamlandı (2 Ocak 2027) |
+
+---
+
+## Deney sonuçları
+
+70 deney rastgele sırayla koşuldu: 20 HTTP flood, 20 SYN flood, 20 ani yoğunluk, 10 normal. Saldırılar 1 veya 4 kaynaktan ve 5 farklı hızda yapıldı. İlk planda 130 deney vardı; canlı Suricata müdahalesi ve UDP flood deneyleri koşulmadı.
+
+**Müdahale kullanıcıyı ne kadar rahatlattı?** 60 saniyelik saldırı aşaması; her saldırı için müdahalesiz ve müdahaleli 10 çiftin ortancası. p: Wilcoxon testi, Holm düzeltmeli.
+
+| Ölçüt | HTTP: yok → IP engelleme | p | SYN: yok → SYN cookies | p |
+|---|---|---|---|---|
+| Başarısız istek (%) | 0 → 0 | 0,500 | 93,3 → 0 | **0,012** |
+| Sayfa süresi (sn) | 0,25 → 0,12 | **0,012** | 10,02 → 0,15 | **0,012** |
+| Gecikme (ms) | 25,8 → 10,3 | 0,059 | 10,1 → 10,2 | 0,063 |
+| Ping kaybı (%) | 0 → 0 | 0,500 | 0 → 3,3 (arttı) | **0,016** |
+| Dar bağlantıda kuyruk (paket) | 32,2 → 7,8 | **0,012** | 0,6 → 21,9 (arttı) | **0,012** |
+| Dar bağlantıda düşen paket (%) | 1,96 → 0,14 | **0,023** | 0 → 3,9 (arttı) | **0,012** |
+
+- HTTP'de başarısız istek yalnızca 800 istek/sn'de görüldü; ortancanın 0 olması bundandır.
+- Model kararlı 10 HTTP deneyinin 9'unda bütün saldırganlar engellendi. DDoS 800 deneyinde skor 0,7993'te kaldı (eşik 0,80) ve engelleme başlamadı.
+- Hiçbir normal kullanıcı yanlış engellenmedi.
+
+**Tespit** (saldırının başladığı ve bittiği yarım pencereler sayılmaz):
+
+| Kayıtlar | Model F1 | Suricata (SYN kuralı) F1 |
+|---|---|---|
+| SYN, müdahalesiz | 1,000 | 1,000 |
+| SYN, cookies açık | 0,948 (12 yanlış alarm) | 1,000 |
+| HTTP, müdahalesiz | 0 (111 pencerenin hiçbiri) | 0 |
+| HTTP, IP engelleme | 0,930 | 0,930 |
+| Normal ve ani yoğunluk | 690 pencerede yanlış alarm yok | yanlış alarm yok |
+
+Müdahalesiz HTTP kayıtlarında model yalnızca saldırının başladığı yarım pencerede alarm verdi; bu alarm engellemeyi başlatmaya yetti. Engelleme varken F1'in yükselmesi modelin başarısı sayılamaz: engellenen saldırganın yeniden gönderdiği SYN paketleri alarmı sürdürür. **Bu yüzden F1 tek başına kullanıcının rahatladığını göstermez.**
+
+Tablolar ve ölçüm dosyaları [`analiz/sonuclar/`](analiz/sonuclar) klasöründedir. AS3 analizini yeniden çalıştırmak için (depo kökünden):
+
+```bash
+mkdir -p ~/deney_olcumleri
+tar xzf analiz/sonuclar/deney_olcumleri.tar.gz -C ~/deney_olcumleri
+~/ddos-venv/bin/python analiz/as3_analiz.py --kayitlar ~/deney_olcumleri
+```
+
+Ham `trafik.pcap` kayıtları büyük olduğu için depoda yoktur; AS2 taraması onlar olmadan yinelenemez.
 
 ---
 
@@ -72,9 +115,7 @@ Hazır veri doğrulaması (`tespit/modeller/deney_5/`, karar eşiği 0,8):
 |---|---|---|---|
 | 0,922 | 0,937 | 0,929 | %7,8 |
 
-Eşik de bu veriye bakılarak seçildiği için sonuç iyimser olabilir. Mininet'teki asıl sonuçlar deneyler bitince eklenecek.
-
-**Pilot bulgusu.** Model, müdahalesiz iki HTTP kaydında saldırının başladığı geçiş penceresinde alarm verdi. Tam saldırı pencerelerinin 2/22’sini yakaladı. Sabit zamanda IP engellemesi uygulanan kayıtlar ayrı değerlendirildi.
+Eşik de bu veriye bakılarak seçildiği için sonuç iyimser olabilir. Mininet'teki sonuçlar yukarıda, [Deney sonuçları](#deney-sonuçları) bölümündedir.
 
 ---
 
@@ -147,7 +188,7 @@ Windows'ta kısayol olarak `1_EGITIM.bat` ve `2_CANLI_DEMO.bat` dosyalarına çi
 |---|---|
 | [`mininet/`](mininet/README.md) | Test ağı, trafik, saldırılar, IP engelleme, ölçüm, canlı ekran |
 | [`tespit/`](tespit/README.md) | Veri hazırlama, model eğitimi, canlı karar, Mininet kayıtlarını puanlama. Kullanılan model: `modeller/final/` |
-| `analiz/` | Müdahale analizi (`as3_analiz.py`), son modelin özellik önemi (`ozellik_onemi.py`), eğitime Mininet kaydı karışmadığının denetimi (`egitim_denetimi.py`) |
+| `analiz/` | Müdahale analizi (`as3_analiz.py`), son modelin özellik önemi (`ozellik_onemi.py`), eğitime Mininet kaydı karışmadığının denetimi (`egitim_denetimi.py`), 70 deneyin sonuçları (`sonuclar/`) |
 | `src/`, `outputs/` | 66 özellikli ilk model ve sonuçları |
 | `data/` | CIC-IDS2017 Çarşamba ve Cuma (DDoS) akış kayıtları, `.csv.gz` |
 
