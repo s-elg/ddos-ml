@@ -50,8 +50,10 @@ def saldiri_oku(klasor):
 def normal_oku(klasor, senaryo):
     """Saldırısız deneyde yanlış alarm ve yanlış engelleme."""
     karar = pd.read_csv(klasor / "kararlar.csv")
-    if senaryo == "ani_yogunluk":            # yalnızca yoğun aşamanın tam pencereleri
-        karar = karar[(karar.pencere_sn >= 30) & (karar.pencere_sn + 5 <= 90)]
+    # İki senaryoda da yalnızca tam pencereler: normalde bütün kayıt, ani yoğunlukta yoğun aşama.
+    # Trafik başlamadan açılan yarım pencere ikisinde de sayılmaz.
+    bas, son = (30, 90) if senaryo == "ani_yogunluk" else (0, 120)
+    karar = karar[(karar.pencere_sn >= bas) & (karar.pencere_sn + 5 <= son)]
     karar = karar[karar.karar != "VERI_YOK"]
     return {"pencere": len(karar), "alarm_yuzde": 100 * (karar.karar == "SALDIRI").mean(),
             "yanlis_engellenen": json.loads((klasor / "mudahale.json").read_text())
@@ -167,7 +169,7 @@ def main():
     if len(normal):
         y = yanlis_alarm(normal)
         y.to_csv(cikti / "yanlis_alarm.csv", index=False)
-        print("\nSaldırısız deneylerde yanlış alarm (ani yoğunlukta yalnızca 30-90. sn):")
+        print("\nSaldırısız deneylerde yanlış alarm (tam pencereler; ani yoğunlukta 30-90. sn):")
         print(y.round(2).to_string(index=False))
         n = normal[normal.senaryo == "normal"].alarm_yuzde
         # karar yok iken de model izler, bu yüzden ikisi de modelin alarmıdır
